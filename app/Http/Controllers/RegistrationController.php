@@ -51,6 +51,7 @@ class RegistrationController extends Controller
         $ticketId = $this->ticketService->generateUniqueTicketId();
 
         $registration = AnonymousRegistration::create([
+            'user_id' => $request->user()?->id,
             'anonymous_ticket_id' => $ticketId,
             'nickname' => $validated['nickname'] ?? null,
             'age_range' => $validated['age_range'],

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AnonymousRegistration extends Model
 {
@@ -23,6 +24,7 @@ class AnonymousRegistration extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'user_id',
         'anonymous_ticket_id',
         'nickname',
         'age_range',
@@ -45,6 +47,16 @@ class AnonymousRegistration extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
+    /**
+     * Get the authenticated user who owns this registration, if any.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Get the formatted display date for the ticket pass.
