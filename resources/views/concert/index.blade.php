@@ -17,7 +17,7 @@
     <div x-data="registrationApp({{ Js::from($initialData) }})" class="relative">
         
         <!-- Hero Section -->
-        <x-hero :totalRegistrations="$totalRegistrations" />
+        <x-hero :totalRegistrations="$totalRegistrations" :confirmedRegistrations="$confirmedRegistrations" />
 
         <!-- Neon Section Divider -->
         <div class="relative py-4 flex items-center justify-center overflow-hidden">

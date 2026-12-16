@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import confetti from 'canvas-confetti';
 import { createIcons, icons } from 'lucide';
 import QRCode from 'qrcode';
+import { applyRealtimeAuth, getSupabaseClient } from './supabase';
 
 window.Alpine = Alpine;
 window.confetti = confetti;
@@ -339,6 +340,247 @@ Alpine.data('navBar', () => ({
             this.isScrolled = window.scrollY > 40;
         }, { passive: true });
     }
+}));
+
+function formatUtcTimestamp(isoString) {
+    if (!isoString) {
+        return 'Just now';
+    }
+
+    const parsed = new Date(isoString);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return 'Just now';
+    }
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const pad = (value) => String(value).padStart(2, '0');
+
+    return `${months[parsed.getUTCMonth()]} ${pad(parsed.getUTCDate())}, ${parsed.getUTCFullYear()} · ${pad(parsed.getUTCHours())}:${pad(parsed.getUTCMinutes())}:${pad(parsed.getUTCSeconds())} UTC`;
+}
+
+function parseFavoriteGenres(genres) {
+    if (Array.isArray(genres)) {
+        return genres;
+    }
+
+    if (typeof genres === 'string' && genres !== '') {
+        try {
+            const parsed = JSON.parse(genres);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch {
+            return [];
+        }
+    }
+
+    return [];
+}
+
+// Live Applied / Confirmed Ticket Counter Component
+Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0) => ({
+    appliedCount: Number(initialApplied) || 0,
+    confirmedCount: Number(initialConfirmed) || 0,
+    realtimeStatus: 'idle',
+    justUpdated: false,
+    channel: null,
+    cleanupHandler: null,
+    pulseTimeout: null,
+
+    async init() {
+        this.cleanupHandler = () => this.cleanup();
+        window.addEventListener('beforeunload', this.cleanupHandler);
+        window.addEventListener('pagehide', this.cleanupHandler);
+
+        const client = getSupabaseClient();
+
+        if (!client) {
+            this.realtimeStatus = 'offline';
+            return;
+        }
+
+        await applyRealtimeAuth(client);
+
+        this.channel = client
+            .channel('public:ticket_stats')
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'ticket_stats',
+                    filter: 'id=eq.1',
+                },
+                (payload) => {
+                    const row = payload.new;
+
+                    if (!row) {
+                        return;
+                    }
+
+                    if (typeof row.applied_count === 'number') {
+                        this.appliedCount = row.applied_count;
+                    }
+
+                    if (typeof row.confirmed_count === 'number') {
+                        this.confirmedCount = row.confirmed_count;
+                    }
+
+                    this.triggerPulse();
+                },
+            )
+            .subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                    this.realtimeStatus = 'connected';
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                    this.realtimeStatus = 'offline';
+                }
+            });
+    },
+
+    triggerPulse() {
+        this.justUpdated = true;
+
+        if (this.pulseTimeout) {
+            clearTimeout(this.pulseTimeout);
+        }
+
+        this.pulseTimeout = setTimeout(() => {
+            this.justUpdated = false;
+        }, 1200);
+    },
+
+    formatCount(value) {
+        return new Intl.NumberFormat().format(Number(value) || 0);
+    },
+
+    cleanup() {
+        if (this.cleanupHandler) {
+            window.removeEventListener('beforeunload', this.cleanupHandler);
+            window.removeEventListener('pagehide', this.cleanupHandler);
+            this.cleanupHandler = null;
+        }
+
+        if (this.pulseTimeout) {
+            clearTimeout(this.pulseTimeout);
+            this.pulseTimeout = null;
+        }
+
+        const client = getSupabaseClient();
+
+        if (client && this.channel) {
+            client.removeChannel(this.channel);
+            this.channel = null;
+        }
+    },
+
+    destroy() {
+        this.cleanup();
+    },
+}));
+
+// Live Authenticated Dashboard Passes Component
+Alpine.data('liveDashboardPasses', (initialPasses = [], userId = null) => ({
+    passes: Array.isArray(initialPasses) ? initialPasses : [],
+    userId,
+    realtimeStatus: 'idle',
+    channel: null,
+    cleanupHandler: null,
+
+    async init() {
+        this.cleanupHandler = () => this.cleanup();
+        window.addEventListener('beforeunload', this.cleanupHandler);
+        window.addEventListener('pagehide', this.cleanupHandler);
+
+        const client = getSupabaseClient();
+
+        if (!client || !this.userId) {
+            this.realtimeStatus = 'offline';
+            return;
+        }
+
+        const authInfo = await applyRealtimeAuth(client);
+
+        if (!authInfo.authenticated) {
+            this.realtimeStatus = 'offline';
+            return;
+        }
+
+        this.channel = client
+            .channel(`dashboard:user:${this.userId}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'anonymous_registrations',
+                    filter: `user_id=eq.${this.userId}`,
+                },
+                (payload) => {
+                    if (payload.eventType === 'INSERT' && payload.new) {
+                        const formatted = this.formatPass(payload.new);
+
+                        if (!this.passes.some((item) => item.id === formatted.id)) {
+                            this.passes = [formatted, ...this.passes];
+                            this.$nextTick(() => renderIcons());
+                        }
+                    } else if (payload.eventType === 'UPDATE' && payload.new) {
+                        const existing = this.passes.find((item) => item.id === payload.new.id);
+                        const formatted = this.formatPass(payload.new, existing);
+
+                        this.passes = this.passes.map((item) => (item.id === formatted.id ? formatted : item));
+                        this.$nextTick(() => renderIcons());
+                    } else if (payload.eventType === 'DELETE' && payload.old) {
+                        this.passes = this.passes.filter((item) => item.id !== payload.old.id);
+                    }
+                },
+            )
+            .subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                    this.realtimeStatus = 'connected';
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                    this.realtimeStatus = 'offline';
+                }
+            });
+    },
+
+    formatPass(row, existing = null) {
+        const ticketId = row.anonymous_ticket_id || existing?.anonymous_ticket_id || '';
+        const encodedTicketId = encodeURIComponent(ticketId);
+
+        return {
+            id: row.id,
+            anonymous_ticket_id: ticketId,
+            nickname: row.nickname || 'Anonymous Guest',
+            favorite_genres: parseFavoriteGenres(row.favorite_genres),
+            confirmed_at: row.confirmed_at || null,
+            formatted_timestamp: existing?.formatted_timestamp || formatUtcTimestamp(row.created_at),
+            show_url: `/ticket/${encodedTicketId}`,
+            download_url: `/ticket/${encodedTicketId}/download`,
+        };
+    },
+
+    passCountLabel() {
+        return `${this.passes.length} ${this.passes.length === 1 ? 'pass' : 'passes'}`;
+    },
+
+    cleanup() {
+        if (this.cleanupHandler) {
+            window.removeEventListener('beforeunload', this.cleanupHandler);
+            window.removeEventListener('pagehide', this.cleanupHandler);
+            this.cleanupHandler = null;
+        }
+
+        const client = getSupabaseClient();
+
+        if (client && this.channel) {
+            client.removeChannel(this.channel);
+            this.channel = null;
+        }
+    },
+
+    destroy() {
+        this.cleanup();
+    },
 }));
 
 // Boot Alpine and icons

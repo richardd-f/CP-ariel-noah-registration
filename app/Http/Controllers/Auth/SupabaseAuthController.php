@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Services\SupabaseAuthService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -117,5 +118,18 @@ class SupabaseAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    /**
+     * Return the active Supabase access token for authenticated Realtime subscriptions.
+     */
+    public function realtimeToken(Request $request): JsonResponse
+    {
+        $accessToken = $request->session()->get('supabase.access_token');
+
+        return response()->json([
+            'access_token' => is_string($accessToken) && $accessToken !== '' ? $accessToken : null,
+            'user_id' => $request->user()?->id,
+        ])->header('Cache-Control', 'no-store, private');
     }
 }

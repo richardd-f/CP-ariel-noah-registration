@@ -1,3 +1,8 @@
+@props([
+    'totalRegistrations' => 0,
+    'confirmedRegistrations' => 0,
+])
+
 <section id="hero" class="relative min-h-[92vh] flex items-center justify-center pt-28 pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
     <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         
@@ -55,22 +60,37 @@
             </div>
 
             <!-- Quick Metrics / Social Proof -->
-            <div class="flex items-center gap-6 sm:gap-10 pt-4 border-t border-white/10 text-xs sm:text-sm text-gray-400">
+            <div x-data="liveTicketStats({{ (int) $totalRegistrations }}, {{ (int) $confirmedRegistrations }})"
+                 class="flex flex-wrap items-center gap-6 sm:gap-10 pt-4 border-t border-white/10 text-xs sm:text-sm text-gray-400">
                 <div class="flex flex-col">
-                    <span class="font-display font-bold text-lg sm:text-xl text-white">
-                        {{ number_format($totalRegistrations + 1420) }}+
+                    <div class="flex items-center gap-2">
+                        <span class="font-display font-bold text-lg sm:text-xl transition-colors duration-300"
+                              :class="justUpdated ? 'text-cyan-300' : 'text-white'"
+                              x-text="formatCount(appliedCount)">
+                            {{ number_format($totalRegistrations) }}
+                        </span>
+                        <span x-show="realtimeStatus === 'connected'"
+                              x-cloak
+                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            LIVE
+                        </span>
+                    </div>
+                    <span class="text-xs text-gray-400">Applied Tickets</span>
+                </div>
+                <div class="h-8 w-px bg-white/10"></div>
+                <div class="flex flex-col">
+                    <span class="font-display font-bold text-lg sm:text-xl transition-colors duration-300"
+                          :class="justUpdated ? 'text-emerald-300' : 'text-pink-400'"
+                          x-text="formatCount(confirmedCount)">
+                        {{ number_format($confirmedRegistrations) }}
                     </span>
-                    <span class="text-xs text-gray-400">Anonymous Passes Claimed</span>
+                    <span class="text-xs text-gray-400">Confirmed Passes</span>
                 </div>
                 <div class="h-8 w-px bg-white/10"></div>
                 <div class="flex flex-col">
                     <span class="font-display font-bold text-lg sm:text-xl text-cyan-400">0.00%</span>
                     <span class="text-xs text-gray-400">Personal Data Stored</span>
-                </div>
-                <div class="h-8 w-px bg-white/10"></div>
-                <div class="flex flex-col">
-                    <span class="font-display font-bold text-lg sm:text-xl text-pink-400">Email</span>
-                    <span class="text-xs text-gray-400">Ticket Confirmation</span>
                 </div>
             </div>
 

@@ -23,4 +23,5 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [SupabaseAuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/auth/realtime-token', [SupabaseAuthController::class, 'realtimeToken'])->name('auth.realtime-token');
 });
