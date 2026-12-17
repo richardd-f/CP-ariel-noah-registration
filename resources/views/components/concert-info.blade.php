@@ -20,7 +20,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             
             <!-- Date Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:bg-cyan-500/20 transition-all duration-300">
                         <i data-lucide="calendar" class="w-6 h-6"></i>
@@ -40,7 +40,7 @@
             </div>
 
             <!-- Time Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 group-hover:bg-purple-500/20 transition-all duration-300">
                         <i data-lucide="clock" class="w-6 h-6"></i>
@@ -60,7 +60,7 @@
             </div>
 
             <!-- Venue Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400 group-hover:scale-110 group-hover:bg-pink-500/20 transition-all duration-300">
                         <i data-lucide="map-pin" class="w-6 h-6"></i>
@@ -80,7 +80,7 @@
             </div>
 
             <!-- Genre Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:bg-emerald-500/20 transition-all duration-300">
                         <i data-lucide="radio-tower" class="w-6 h-6"></i>
@@ -100,7 +100,7 @@
             </div>
 
             <!-- Dress Code Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-110 group-hover:bg-amber-500/20 transition-all duration-300">
                         <i data-lucide="shirt" class="w-6 h-6"></i>
@@ -120,7 +120,7 @@
             </div>
 
             <!-- Age Restriction Card -->
-            <div data-tilt class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-6 sm:p-7 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 group-hover:bg-indigo-500/20 transition-all duration-300">
                         <i data-lucide="shield" class="w-6 h-6"></i>

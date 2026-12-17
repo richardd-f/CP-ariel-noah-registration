@@ -1,17 +1,94 @@
 import Alpine from 'alpinejs';
-import confetti from 'canvas-confetti';
-import { createIcons, icons } from 'lucide';
-import QRCode from 'qrcode';
-import { applyRealtimeAuth, getSupabaseClient } from './supabase';
+import {
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
+    Calendar,
+    Check,
+    CheckCircle,
+    ChevronDown,
+    Clock,
+    Copy,
+    Cpu,
+    Disc,
+    Download,
+    ExternalLink,
+    EyeOff,
+    Fingerprint,
+    Globe,
+    Lock,
+    LogIn,
+    LogOut,
+    MapPin,
+    Menu,
+    Music2,
+    Navigation,
+    Printer,
+    Radio,
+    RadioTower,
+    Satellite,
+    Shield,
+    ShieldAlert,
+    ShieldCheck,
+    Shirt,
+    Sparkle,
+    Sparkles,
+    Ticket,
+    UserPlus,
+    UserX,
+    Volume2,
+    X,
+    Zap,
+    createIcons,
+} from 'lucide';
 
 window.Alpine = Alpine;
-window.confetti = confetti;
-window.QRCode = QRCode;
 
-// Initialize Lucide icons helper
+const usedIcons = {
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
+    Calendar,
+    Check,
+    CheckCircle,
+    ChevronDown,
+    Clock,
+    Copy,
+    Cpu,
+    Disc,
+    Download,
+    ExternalLink,
+    EyeOff,
+    Fingerprint,
+    Globe,
+    Lock,
+    LogIn,
+    LogOut,
+    MapPin,
+    Menu,
+    Music2,
+    Navigation,
+    Printer,
+    Radio,
+    RadioTower,
+    Satellite,
+    Shield,
+    ShieldAlert,
+    ShieldCheck,
+    Shirt,
+    Sparkle,
+    Sparkles,
+    Ticket,
+    UserPlus,
+    UserX,
+    Volume2,
+    X,
+    Zap,
+};
+
 function renderIcons() {
     createIcons({
-        icons,
+        icons: usedIcons,
         attrs: {
             'stroke-width': 1.8,
             class: 'lucide-icon inline-block',
@@ -19,40 +96,31 @@ function renderIcons() {
     });
 }
 
-// Interactive Mouse Spotlight
-function initSpotlight() {
-    window.addEventListener('mousemove', (e) => {
-        const x = e.clientX;
-        const y = e.clientY;
-        document.documentElement.style.setProperty('--spotlight-x', `${x}px`);
-        document.documentElement.style.setProperty('--spotlight-y', `${y}px`);
-    });
-}
+async function renderStandaloneTicketQr() {
+    const canvas = document.getElementById('ticket-qr');
+    const qrContent = canvas?.dataset?.qrContent;
 
-// 3D Tilt Card effect
-function initTiltCards() {
-    document.querySelectorAll('[data-tilt]').forEach((card) => {
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            const rotateX = ((y - centerY) / centerY) * -6;
-            const rotateY = ((x - centerX) / centerX) * 6;
+    if (!canvas || !qrContent) {
+        return;
+    }
 
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+    try {
+        const { default: QRCode } = await import('qrcode');
+        await QRCode.toCanvas(canvas, qrContent, {
+            width: 144,
+            margin: 1,
+            color: {
+                dark: '#030303',
+                light: '#FFFFFF',
+            },
         });
-
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-        });
-    });
+    } catch (error) {
+        console.error('QR generation failed:', error);
+    }
 }
 
 // Registration Form Store & State for Alpine
 Alpine.data('registrationApp', (initialData = {}) => ({
-    // Form fields
     email: initialData.oldEmail || '',
     nickname: initialData.oldNickname || '',
     ageRange: initialData.oldAgeRange || '',
@@ -62,21 +130,16 @@ Alpine.data('registrationApp', (initialData = {}) => ({
     message: initialData.oldMessage || '',
     agreeAnonymous: false,
 
-    // UI States
     isSubmitting: false,
-    submitProgress: 0,
     errors: initialData.errors || {},
     showSuccessModal: !!initialData.successTicket,
     successMessage: initialData.successMessage || '',
     ticket: initialData.successTicket || null,
     qrDataUrl: '',
-    isPlayingMusic: false,
-    audioElement: null,
 
     init() {
         this.$nextTick(() => {
             renderIcons();
-            initTiltCards();
             if (this.ticket && this.ticket.ticket_id) {
                 this.generateTicketQR(this.ticket.ticket_id);
                 this.fireConfetti();
@@ -86,7 +149,7 @@ Alpine.data('registrationApp', (initialData = {}) => ({
 
     toggleGenre(genre) {
         if (this.favoriteGenres.includes(genre)) {
-            this.favoriteGenres = this.favoriteGenres.filter(g => g !== genre);
+            this.favoriteGenres = this.favoriteGenres.filter((g) => g !== genre);
         } else {
             this.favoriteGenres.push(genre);
         }
@@ -118,10 +181,11 @@ Alpine.data('registrationApp', (initialData = {}) => ({
     },
 
     async submitForm() {
-        if (this.isSubmitting) return;
+        if (this.isSubmitting) {
+            return;
+        }
 
         if (!this.validate()) {
-            // Scroll smoothly to form error
             const formCard = document.getElementById('registration-section');
             if (formCard) {
                 formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -130,14 +194,6 @@ Alpine.data('registrationApp', (initialData = {}) => ({
         }
 
         this.isSubmitting = true;
-        this.submitProgress = 10;
-
-        // Progress simulation animation
-        const progressInterval = setInterval(() => {
-            if (this.submitProgress < 85) {
-                this.submitProgress += Math.floor(Math.random() * 15) + 8;
-            }
-        }, 180);
 
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
@@ -145,7 +201,7 @@ Alpine.data('registrationApp', (initialData = {}) => ({
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
                 body: JSON.stringify({
@@ -160,9 +216,6 @@ Alpine.data('registrationApp', (initialData = {}) => ({
                 }),
             });
 
-            clearInterval(progressInterval);
-            this.submitProgress = 100;
-
             const data = await response.json();
 
             if (!response.ok) {
@@ -175,25 +228,18 @@ Alpine.data('registrationApp', (initialData = {}) => ({
                     alert('An error occurred during submission. Please try again.');
                 }
                 this.isSubmitting = false;
-                this.submitProgress = 0;
                 return;
             }
 
-            // Success state
-            setTimeout(async () => {
-                this.ticket = data.ticket;
-                this.successMessage = data.message;
-                this.isSubmitting = false;
-                this.showSuccessModal = true;
-                await this.generateTicketQR(this.ticket.ticket_id);
-                this.fireConfetti();
-                this.$nextTick(() => renderIcons());
-            }, 300);
-
-        } catch (err) {
-            clearInterval(progressInterval);
+            this.ticket = data.ticket;
+            this.successMessage = data.message;
             this.isSubmitting = false;
-            this.submitProgress = 0;
+            this.showSuccessModal = true;
+            await this.generateTicketQR(this.ticket.ticket_id);
+            this.fireConfetti();
+            this.$nextTick(() => renderIcons());
+        } catch (err) {
+            this.isSubmitting = false;
             console.error(err);
             alert('Network error. Please verify your connection.');
         }
@@ -201,6 +247,7 @@ Alpine.data('registrationApp', (initialData = {}) => ({
 
     async generateTicketQR(ticketId) {
         try {
+            const { default: QRCode } = await import('qrcode');
             const qrText = `TICKET:${ticketId}|EVENT:NOVA_HORIZON_2026|GATE:ALPHA-09`;
             this.qrDataUrl = await QRCode.toDataURL(qrText, {
                 width: 320,
@@ -215,47 +262,52 @@ Alpine.data('registrationApp', (initialData = {}) => ({
         }
     },
 
-    fireConfetti() {
-        const count = 200;
-        const defaults = {
-            origin: { y: 0.6 },
-            zIndex: 9999,
-        };
+    async fireConfetti() {
+        try {
+            const { default: confetti } = await import('canvas-confetti');
+            const count = 200;
+            const defaults = {
+                origin: { y: 0.6 },
+                zIndex: 9999,
+            };
 
-        function fire(particleRatio, opts) {
-            confetti({
-                ...defaults,
-                ...opts,
-                particleCount: Math.floor(count * particleRatio),
+            const fire = (particleRatio, opts) => {
+                confetti({
+                    ...defaults,
+                    ...opts,
+                    particleCount: Math.floor(count * particleRatio),
+                });
+            };
+
+            fire(0.25, {
+                spread: 26,
+                startVelocity: 55,
+                colors: ['#7C3AED', '#06B6D4', '#EC4899'],
             });
+            fire(0.2, {
+                spread: 60,
+                colors: ['#06B6D4', '#3B82F6', '#FFFFFF'],
+            });
+            fire(0.35, {
+                spread: 100,
+                decay: 0.91,
+                scalar: 0.8,
+                colors: ['#EC4899', '#7C3AED', '#A855F7'],
+            });
+            fire(0.1, {
+                spread: 120,
+                startVelocity: 25,
+                decay: 0.92,
+                colors: ['#38BDF8', '#C084FC', '#F472B6'],
+            });
+            fire(0.1, {
+                spread: 120,
+                startVelocity: 45,
+                colors: ['#FFFFFF', '#06B6D4'],
+            });
+        } catch (err) {
+            console.debug('Confetti skipped:', err);
         }
-
-        fire(0.25, {
-            spread: 26,
-            startVelocity: 55,
-            colors: ['#7C3AED', '#06B6D4', '#EC4899'],
-        });
-        fire(0.2, {
-            spread: 60,
-            colors: ['#06B6D4', '#3B82F6', '#FFFFFF'],
-        });
-        fire(0.35, {
-            spread: 100,
-            decay: 0.91,
-            scalar: 0.8,
-            colors: ['#EC4899', '#7C3AED', '#A855F7'],
-        });
-        fire(0.1, {
-            spread: 120,
-            startVelocity: 25,
-            decay: 0.92,
-            colors: ['#38BDF8', '#C084FC', '#F472B6'],
-        });
-        fire(0.1, {
-            spread: 120,
-            startVelocity: 45,
-            colors: ['#FFFFFF', '#06B6D4'],
-        });
     },
 
     resetRegistration() {
@@ -271,7 +323,6 @@ Alpine.data('registrationApp', (initialData = {}) => ({
         this.successMessage = '';
         this.ticket = null;
         this.errors = {};
-        this.submitProgress = 0;
 
         const formCard = document.getElementById('registration-section');
         if (formCard) {
@@ -280,13 +331,11 @@ Alpine.data('registrationApp', (initialData = {}) => ({
     },
 
     downloadTicketPass() {
-        if (!this.ticket) return;
+        if (!this.ticket) {
+            return;
+        }
         window.open(this.ticket.view_url || `/ticket/${this.ticket.ticket_id}`, '_blank');
     },
-
-    toggleMusicVisualizer() {
-        this.isPlayingMusic = !this.isPlayingMusic;
-    }
 }));
 
 // Countdown Timer Component
@@ -314,7 +363,9 @@ Alpine.data('countdownTimer', (targetIsoString) => ({
             this.hours = '00';
             this.minutes = '00';
             this.seconds = '00';
-            if (this.timerInterval) clearInterval(this.timerInterval);
+            if (this.timerInterval) {
+                clearInterval(this.timerInterval);
+            }
             return;
         }
 
@@ -327,7 +378,14 @@ Alpine.data('countdownTimer', (targetIsoString) => ({
         this.hours = h < 10 ? `0${h}` : `${h}`;
         this.minutes = m < 10 ? `0${m}` : `${m}`;
         this.seconds = s < 10 ? `0${s}` : `${s}`;
-    }
+    },
+
+    destroy() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+    },
 }));
 
 // Navbar Scroll Spy Component
@@ -339,7 +397,7 @@ Alpine.data('navBar', () => ({
         window.addEventListener('scroll', () => {
             this.isScrolled = window.scrollY > 40;
         }, { passive: true });
-    }
+    },
 }));
 
 function formatUtcTimestamp(isoString) {
@@ -377,11 +435,13 @@ function parseFavoriteGenres(genres) {
 }
 
 // Live Applied / Confirmed Ticket Counter Component
-Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0) => ({
+Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0, isAuthenticated = false) => ({
     appliedCount: Number(initialApplied) || 0,
     confirmedCount: Number(initialConfirmed) || 0,
+    isAuthenticated: Boolean(isAuthenticated),
     realtimeStatus: 'idle',
     justUpdated: false,
+    client: null,
     channel: null,
     cleanupHandler: null,
     pulseTimeout: null,
@@ -391,6 +451,7 @@ Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0) => ({
         window.addEventListener('beforeunload', this.cleanupHandler);
         window.addEventListener('pagehide', this.cleanupHandler);
 
+        const { applyRealtimeAuth, getSupabaseClient } = await import('./supabase');
         const client = getSupabaseClient();
 
         if (!client) {
@@ -398,7 +459,11 @@ Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0) => ({
             return;
         }
 
-        await applyRealtimeAuth(client);
+        this.client = client;
+
+        if (this.isAuthenticated) {
+            await applyRealtimeAuth(client);
+        }
 
         this.channel = client
             .channel('public:ticket_stats')
@@ -465,10 +530,8 @@ Alpine.data('liveTicketStats', (initialApplied = 0, initialConfirmed = 0) => ({
             this.pulseTimeout = null;
         }
 
-        const client = getSupabaseClient();
-
-        if (client && this.channel) {
-            client.removeChannel(this.channel);
+        if (this.client && this.channel) {
+            this.client.removeChannel(this.channel);
             this.channel = null;
         }
     },
@@ -483,6 +546,7 @@ Alpine.data('liveDashboardPasses', (initialPasses = [], userId = null) => ({
     passes: Array.isArray(initialPasses) ? initialPasses : [],
     userId,
     realtimeStatus: 'idle',
+    client: null,
     channel: null,
     cleanupHandler: null,
 
@@ -491,12 +555,15 @@ Alpine.data('liveDashboardPasses', (initialPasses = [], userId = null) => ({
         window.addEventListener('beforeunload', this.cleanupHandler);
         window.addEventListener('pagehide', this.cleanupHandler);
 
+        const { applyRealtimeAuth, getSupabaseClient } = await import('./supabase');
         const client = getSupabaseClient();
 
         if (!client || !this.userId) {
             this.realtimeStatus = 'offline';
             return;
         }
+
+        this.client = client;
 
         const authInfo = await applyRealtimeAuth(client);
 
@@ -570,10 +637,8 @@ Alpine.data('liveDashboardPasses', (initialPasses = [], userId = null) => ({
             this.cleanupHandler = null;
         }
 
-        const client = getSupabaseClient();
-
-        if (client && this.channel) {
-            client.removeChannel(this.channel);
+        if (this.client && this.channel) {
+            this.client.removeChannel(this.channel);
             this.channel = null;
         }
     },
@@ -583,9 +648,9 @@ Alpine.data('liveDashboardPasses', (initialPasses = [], userId = null) => ({
     },
 }));
 
-// Boot Alpine and icons
+// Boot Alpine, icons, and standalone ticket QR
 document.addEventListener('DOMContentLoaded', () => {
-    initSpotlight();
     renderIcons();
+    renderStandaloneTicketQr();
     Alpine.start();
 });

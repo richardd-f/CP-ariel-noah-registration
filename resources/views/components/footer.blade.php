@@ -1,4 +1,4 @@
-<footer class="relative z-10 border-t border-white/10 bg-[#020204]/80 backdrop-blur-xl pt-16 pb-12 px-4 sm:px-6 lg:px-8">
+<footer class="relative z-10 border-t border-white/10 bg-[#020204]/90 backdrop-blur-md pt-16 pb-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto space-y-12">
         
         <!-- Top Row: Brand & Manifesto -->
@@ -19,7 +19,7 @@
                     A revolutionary live musical sanctuary where privacy meets sonic grandeur. No cookies, no trackers, no surveillance. Pure live frequency.
                 </p>
                 <div class="flex items-center gap-3 text-xs font-mono text-cyan-300">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span>ALL NODES ENCRYPTED & ANONYMIZED</span>
                 </div>
             </div>
@@ -27,10 +27,10 @@
             <div class="md:col-span-3 space-y-3">
                 <h4 class="text-xs font-mono uppercase text-gray-300 tracking-wider">Navigation</h4>
                 <ul class="space-y-2 text-sm text-gray-400">
-                    <li><a href="#hero" class="hover:text-cyan-400 transition-colors">Home & Audio</a></li>
-                    <li><a href="#features" class="hover:text-cyan-400 transition-colors">Privacy Architecture</a></li>
-                    <li><a href="#concert-details" class="hover:text-cyan-400 transition-colors">Event Logistics</a></li>
-                    <li><a href="#registration-section" class="hover:text-pink-400 transition-colors">Anonymous Registration</a></li>
+                    <li><a href="{{ route('home') }}#hero" class="hover:text-cyan-400 transition-colors">Home & Audio</a></li>
+                    <li><a href="{{ route('home') }}#features" class="hover:text-cyan-400 transition-colors">Privacy Architecture</a></li>
+                    <li><a href="{{ route('home') }}#concert-details" class="hover:text-cyan-400 transition-colors">Event Logistics</a></li>
+                    <li><a href="{{ route('home') }}#registration-section" class="hover:text-pink-400 transition-colors">Anonymous Registration</a></li>
                 </ul>
             </div>
 

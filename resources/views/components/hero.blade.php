@@ -10,8 +10,8 @@
         <div class="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-6 sm:space-y-8 z-10">
             
             <!-- Privacy Pill Tag -->
-            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/5 border border-purple-500/30 backdrop-blur-md shadow-lg shadow-purple-900/20 animate-pulse-glow">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/5 border border-purple-500/30 shadow-lg shadow-purple-900/20">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
                 <span class="text-xs font-medium text-cyan-300 font-mono tracking-wide">
                     NO ACCOUNT · EMAIL CONFIRMATION
                 </span>
@@ -60,7 +60,7 @@
             </div>
 
             <!-- Quick Metrics / Social Proof -->
-            <div x-data="liveTicketStats({{ (int) $totalRegistrations }}, {{ (int) $confirmedRegistrations }})"
+            <div x-data="liveTicketStats({{ (int) $totalRegistrations }}, {{ (int) $confirmedRegistrations }}, {{ auth()->check() ? 'true' : 'false' }})"
                  class="flex flex-wrap items-center gap-6 sm:gap-10 pt-4 border-t border-white/10 text-xs sm:text-sm text-gray-400">
                 <div class="flex flex-col">
                     <div class="flex items-center gap-2">
@@ -72,7 +72,7 @@
                         <span x-show="realtimeStatus === 'connected'"
                               x-cloak
                               class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                             LIVE
                         </span>
                     </div>
@@ -96,14 +96,14 @@
 
         </div>
 
-        <!-- Right Column: Interactive Vinyl Record & 3D Hologram Art -->
+        <!-- Right Column: Vinyl Record & Concert Stage Card -->
         <div class="lg:col-span-5 flex justify-center items-center relative">
             
-            <!-- Neon Ambient Aura Behind Vinyl -->
-            <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-purple-600/30 via-pink-600/25 to-cyan-500/30 blur-3xl -z-10 animate-pulse-glow"></div>
+            <!-- Static Ambient Glow Behind Vinyl -->
+            <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-purple-600/20 via-pink-600/15 to-cyan-500/20 blur-2xl -z-10"></div>
 
-            <!-- 3D Card Stage with Tilt -->
-            <div data-tilt class="relative w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-3xl glass-card border border-white/15 flex flex-col items-center">
+            <!-- Card Stage -->
+            <div class="relative w-full max-w-sm sm:max-w-md p-6 sm:p-8 rounded-3xl glass-card border border-white/15 flex flex-col items-center">
                 
                 <!-- Concert Tour Tag -->
                 <div class="w-full flex items-center justify-between pb-4 border-b border-white/10 text-xs font-mono text-gray-400">
@@ -116,15 +116,15 @@
                     </span>
                 </div>
 
-                <!-- Animated Vinyl Disc Centerpiece -->
+                <!-- Static Vinyl Disc Centerpiece -->
                 <div class="relative my-6 w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center">
-                    <!-- Spinning Outer Grooves -->
-                    <div class="absolute inset-0 rounded-full border-4 border-dashed border-purple-500/30 animate-spin" style="animation-duration: 25s;"></div>
+                    <!-- Outer Grooves -->
+                    <div class="absolute inset-0 rounded-full border-4 border-dashed border-purple-500/30"></div>
                     <div class="absolute inset-2 rounded-full border border-white/10"></div>
                     <div class="absolute inset-4 rounded-full border border-white/5"></div>
                     
                     <!-- Vinyl Body -->
-                    <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-neutral-900 via-neutral-950 to-black shadow-2xl flex items-center justify-center relative overflow-hidden animate-vinyl border border-white/10">
+                    <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-neutral-900 via-neutral-950 to-black shadow-2xl flex items-center justify-center relative overflow-hidden border border-white/10">
                         <!-- Holographic Vinyl Sheen -->
                         <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-purple-500/10 to-cyan-400/15 pointer-events-none"></div>
                         
@@ -157,14 +157,14 @@
 
                     <!-- Equalizer frequency bars -->
                     <div class="flex items-end justify-between h-8 px-2 gap-1.5 bg-neutral-950/80 rounded-lg p-1.5 border border-white/5">
-                        <span class="w-2 rounded bg-gradient-to-t from-purple-600 to-pink-500 eq-bar-1"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-purple-600 to-pink-500 eq-bar-2"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-pink-500 to-cyan-400 eq-bar-3"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-pink-500 to-cyan-400 eq-bar-4"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-cyan-400 to-purple-500 eq-bar-5"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-cyan-400 to-purple-500 eq-bar-2"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-purple-600 to-pink-500 eq-bar-3"></span>
-                        <span class="w-2 rounded bg-gradient-to-t from-purple-600 to-cyan-400 eq-bar-1"></span>
+                        <span class="w-2 h-[35%] rounded bg-gradient-to-t from-purple-600 to-pink-500"></span>
+                        <span class="w-2 h-[75%] rounded bg-gradient-to-t from-purple-600 to-pink-500"></span>
+                        <span class="w-2 h-[55%] rounded bg-gradient-to-t from-pink-500 to-cyan-400"></span>
+                        <span class="w-2 h-[90%] rounded bg-gradient-to-t from-pink-500 to-cyan-400"></span>
+                        <span class="w-2 h-[65%] rounded bg-gradient-to-t from-cyan-400 to-purple-500"></span>
+                        <span class="w-2 h-[80%] rounded bg-gradient-to-t from-cyan-400 to-purple-500"></span>
+                        <span class="w-2 h-[45%] rounded bg-gradient-to-t from-purple-600 to-pink-500"></span>
+                        <span class="w-2 h-[70%] rounded bg-gradient-to-t from-purple-600 to-cyan-400"></span>
                     </div>
 
                     <div class="flex items-center justify-between text-[11px] text-gray-400 pt-1">

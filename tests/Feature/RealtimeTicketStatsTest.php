@@ -55,7 +55,7 @@ class RealtimeTicketStatsTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('liveTicketStats(2, 1)', false);
+            ->assertSee('liveTicketStats(2, 1, false)', false);
     }
 
     public function test_realtime_token_endpoint_requires_authentication_and_returns_session_token(): void

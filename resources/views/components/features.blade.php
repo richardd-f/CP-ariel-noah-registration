@@ -18,7 +18,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             
             <!-- Card 1: Anonymous Registration -->
-            <div data-tilt class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <!-- Background Accent Glow -->
                 <div class="absolute -top-12 -right-12 w-32 h-32 bg-purple-600/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
 
@@ -44,7 +44,7 @@
             </div>
 
             <!-- Card 2: Privacy First -->
-            <div data-tilt class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <!-- Background Accent Glow -->
                 <div class="absolute -top-12 -right-12 w-32 h-32 bg-cyan-500/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
 
@@ -70,7 +70,7 @@
             </div>
 
             <!-- Card 3: Instant Confirmation -->
-            <div data-tilt class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
+            <div class="group p-8 rounded-3xl glass-card relative overflow-hidden flex flex-col justify-between">
                 <!-- Background Accent Glow -->
                 <div class="absolute -top-12 -right-12 w-32 h-32 bg-pink-500/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500"></div>
 

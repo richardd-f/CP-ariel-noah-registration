@@ -18,33 +18,13 @@
 
     <!-- Styles & Scripts via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        /* Cursor Spotlight dynamic background */
-        .spotlight-follower {
-            background: radial-gradient(
-                700px circle at var(--spotlight-x, 50vw) var(--spotlight-y, 50vh),
-                rgba(124, 58, 237, 0.12),
-                transparent 70%
-            );
-        }
-    </style>
 </head>
 <body class="bg-[#030303] text-gray-100 antialiased relative min-h-screen selection:bg-purple-600/40 selection:text-white">
 
-    <!-- Interactive Cursor Spotlight -->
-    <div class="spotlight-follower fixed inset-0 pointer-events-none z-10 transition-opacity duration-300"></div>
-
-    <!-- GPU-Optimized Animated Aurora Background Blobs -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <!-- Purple Blob -->
-        <div class="absolute -top-[20%] -left-[10%] w-[650px] h-[650px] rounded-full bg-purple-700/20 blur-[130px] animate-aurora-1 mix-blend-screen"></div>
-        <!-- Cyan Blob -->
-        <div class="absolute top-[35%] -right-[15%] w-[600px] h-[600px] rounded-full bg-cyan-500/18 blur-[140px] animate-aurora-2 mix-blend-screen"></div>
-        <!-- Pink Blob -->
-        <div class="absolute -bottom-[20%] left-[25%] w-[700px] h-[700px] rounded-full bg-pink-600/15 blur-[150px] animate-aurora-3 mix-blend-screen"></div>
-        <!-- Subtle Grid overlay -->
-        <div class="absolute inset-0 bg-cyber-grid opacity-35"></div>
+    <!-- Lightweight Static Ambient Background -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0"
+         style="background: radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.14), transparent 45%), radial-gradient(circle at 85% 45%, rgba(6, 182, 212, 0.12), transparent 45%), radial-gradient(circle at 40% 90%, rgba(236, 72, 153, 0.10), transparent 45%);">
+        <div class="absolute inset-0 bg-cyber-grid opacity-30"></div>
     </div>
 
     <!-- Navigation Bar -->

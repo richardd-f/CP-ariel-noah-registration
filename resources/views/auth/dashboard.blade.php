@@ -55,7 +55,7 @@
                         <span x-show="realtimeStatus === 'connected'"
                               x-cloak
                               class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                             LIVE SYNC
                         </span>
                     </div>

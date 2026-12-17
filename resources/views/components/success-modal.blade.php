@@ -12,8 +12,8 @@
      aria-modal="true"
      aria-labelledby="success-modal-title">
 
-    <!-- Backdrop with strong blur -->
-    <div class="fixed inset-0 bg-black/85 backdrop-blur-2xl transition-opacity"></div>
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"></div>
 
     <!-- Modal Box with elastic zoom -->
     <div x-show="showSuccessModal"
@@ -29,11 +29,10 @@
         <!-- Hologram accent strip on top -->
         <div class="absolute top-0 left-0 right-0 h-1.5 hologram-strip"></div>
 
-        <!-- Large Animated Checkmark Icon -->
+        <!-- Large Checkmark Icon -->
         <div class="flex justify-center pt-2">
             <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-emerald-500/20 via-cyan-500/20 to-purple-500/20 border-2 border-emerald-400 flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.5)]">
                 <i data-lucide="check" class="w-10 h-10 sm:w-12 sm:h-12 text-emerald-400 stroke-[3]"></i>
-                <div class="absolute inset-0 rounded-full border border-emerald-400/50 animate-ping pointer-events-none"></div>
             </div>
         </div>
 

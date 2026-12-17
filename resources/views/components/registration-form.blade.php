@@ -252,31 +252,14 @@
                     </template>
                 </div>
 
-                <!-- Submitting Progress Bar -->
-                <div x-show="isSubmitting" 
-                     x-transition 
-                     class="space-y-2 py-2">
-                    <div class="flex items-center justify-between text-xs font-mono text-cyan-300">
-                        <span class="flex items-center gap-2">
-                            <i data-lucide="cpu" class="w-4 h-4 animate-spin text-cyan-400"></i>
-                            <span>Generating Cryptographic Anonymous Token...</span>
-                        </span>
-                        <span x-text="submitProgress + '%'"></span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-white/10">
-                        <div class="h-full bg-gradient-to-r from-purple-600 via-pink-600 to-cyan-400 transition-all duration-200 rounded-full"
-                             :style="`width: ${submitProgress}%`"></div>
-                    </div>
-                </div>
-
                 <!-- 8. Submit Button -->
                 <div class="pt-4">
                     <button type="submit" 
                             :disabled="isSubmitting"
                             class="w-full relative group inline-flex items-center justify-center p-0.5 text-base sm:text-lg font-bold rounded-2xl overflow-hidden shadow-[0_0_35px_-5px_rgba(124,58,237,0.6)] hover:shadow-[0_0_45px_-5px_rgba(6,182,212,0.8)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
                         
-                        <!-- Shimmering gradient border -->
-                        <span class="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 via-cyan-400 to-purple-600 btn-shimmer"></span>
+                        <!-- Gradient border -->
+                        <span class="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-cyan-400"></span>
                         
                         <!-- Button inner container -->
                         <span class="relative w-full py-4 px-8 bg-[#090912] group-hover:bg-[#090912]/80 rounded-[14px] flex items-center justify-center gap-3 text-white transition-colors duration-200">

@@ -15,7 +15,7 @@
                 <!-- Tagline -->
                 <div class="space-y-2">
                     <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 uppercase">
-                        <span class="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>
                         Countdown to Showtime
                     </span>
                     <h3 class="font-display text-2xl sm:text-3xl font-bold text-white">

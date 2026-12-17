@@ -1,5 +1,5 @@
 <nav x-data="navBar"
-     :class="isScrolled ? 'bg-[#050508]/80 backdrop-blur-xl border-b border-white/10 shadow-2xl py-3.5' : 'bg-transparent py-6'"
+     :class="isScrolled ? 'bg-[#050508]/90 backdrop-blur-md border-b border-white/10 shadow-2xl py-3.5' : 'bg-transparent py-6'"
      class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between">
@@ -51,15 +51,6 @@
                         Sign Up
                     </a>
                 @endauth
-
-                <!-- Mini Equalizer Visualizer preview -->
-                <div class="flex items-end gap-0.5 h-4 px-2 py-1 rounded bg-white/5 border border-white/10" title="Audio Wave Status">
-                    <span class="w-0.5 bg-cyan-400 eq-bar-1 rounded-full"></span>
-                    <span class="w-0.5 bg-purple-400 eq-bar-2 rounded-full"></span>
-                    <span class="w-0.5 bg-pink-400 eq-bar-3 rounded-full"></span>
-                    <span class="w-0.5 bg-cyan-400 eq-bar-4 rounded-full"></span>
-                    <span class="w-0.5 bg-purple-400 eq-bar-5 rounded-full"></span>
-                </div>
             </div>
 
             <!-- CTA Button & Mobile Toggle -->

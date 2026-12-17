@@ -33,11 +33,10 @@
 </head>
 <body class="bg-[#030303] text-gray-100 min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 font-sans selection:bg-purple-600/40 selection:text-white">
 
-    <!-- Ambient Aurora in background -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 no-print">
-        <div class="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-purple-600/20 blur-[130px] animate-aurora-1"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-[450px] h-[450px] rounded-full bg-cyan-500/20 blur-[130px] animate-aurora-2"></div>
-        <div class="absolute inset-0 bg-cyber-grid opacity-30"></div>
+    <!-- Static Ambient Background -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 no-print"
+         style="background: radial-gradient(circle at 25% 25%, rgba(124, 58, 237, 0.16), transparent 45%), radial-gradient(circle at 75% 75%, rgba(6, 182, 212, 0.14), transparent 45%);">
+        <div class="absolute inset-0 bg-cyber-grid opacity-25"></div>
     </div>
 
     <!-- Top Action Bar (No Print) -->
@@ -185,7 +184,9 @@
 
                 <!-- Client-Side Generated QR Canvas -->
                 <div class="flex-shrink-0 p-3 bg-white rounded-2xl shadow-xl flex flex-col items-center">
-                    <canvas id="ticket-qr" class="w-36 h-36"></canvas>
+                    <canvas id="ticket-qr"
+                            data-qr-content="TICKET:{{ $registration->anonymous_ticket_id }}|EVENT:NOVA_HORIZON_2026|VENUE:CyberDome|STATUS:{{ $registration->confirmed_at ? 'CONFIRMED' : 'PENDING' }}"
+                            class="w-36 h-36"></canvas>
                     <span class="text-[9px] font-mono text-black font-semibold mt-1">NOVA-AUTH-QR</span>
                 </div>
 
@@ -200,26 +201,6 @@
         </div>
 
     </div>
-
-    <!-- Script to render QR Code on canvas -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const canvas = document.getElementById('ticket-qr');
-            if (canvas && window.QRCode) {
-                const qrContent = "TICKET:{{ $registration->anonymous_ticket_id }}|EVENT:NOVA_HORIZON_2026|VENUE:CyberDome|STATUS:{{ $registration->confirmed_at ? 'CONFIRMED' : 'PENDING' }}";
-                window.QRCode.toCanvas(canvas, qrContent, {
-                    width: 144,
-                    margin: 1,
-                    color: {
-                        dark: '#030303',
-                        light: '#FFFFFF'
-                    }
-                }, function (error) {
-                    if (error) console.error(error);
-                });
-            }
-        });
-    </script>
 
 </body>
 </html>
