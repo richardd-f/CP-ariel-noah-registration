@@ -30,8 +30,12 @@ class RegistrationController extends Controller
         $ageRanges = $this->ticketService->getAgeRanges();
         $countries = $this->ticketService->getCountries();
 
-        $totalRegistrations = AnonymousRegistration::count();
-        $confirmedRegistrations = AnonymousRegistration::whereNotNull('confirmed_at')->count();
+        $stats = AnonymousRegistration::query()
+            ->selectRaw('COUNT(*) as total_count, COUNT(confirmed_at) as confirmed_count')
+            ->first();
+
+        $totalRegistrations = (int) ($stats->total_count ?? 0);
+        $confirmedRegistrations = (int) ($stats->confirmed_count ?? 0);
 
         return view('concert.index', compact(
             'concert',

@@ -262,6 +262,7 @@ class SupabaseAuthTest extends TestCase
         ], 'ES256');
 
         Http::fake([
+            "{$this->supabaseUrl}/auth/v1/.well-known/jwks.json" => Http::response(['keys' => []], 200),
             "{$this->supabaseUrl}/auth/v1/user" => Http::response([
                 'id' => $supabaseId,
                 'email' => 'asymmetric@example.com',
@@ -280,6 +281,71 @@ class SupabaseAuthTest extends TestCase
                 && $request->hasHeader('Authorization', 'Bearer '.$es256Token)
                 && $request->hasHeader('apikey', $this->anonKey);
         });
+    }
+
+    public function test_guard_verifies_es256_jwt_locally_using_cached_jwks_without_calling_user_endpoint(): void
+    {
+        $privateKeyPem = <<<'PEM'
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgRhnWcMLQx5c4JCcE
+XYMbjq8JmLg6VDIBIZAv6wr2a+uhRANCAARj9Cbk9BDEsp/lW5VUvREoAilsvD3t
+XEm8S0Tyv5mcOfNU3baWfDVNPgGtOenBQucKZUsPrqSTEJFQmC71uNGs
+-----END PRIVATE KEY-----
+PEM;
+
+        $privateKey = openssl_pkey_get_private($privateKeyPem);
+        $this->assertNotFalse($privateKey);
+
+        $kid = 'test-es256-key-1';
+        $supabaseId = (string) Str::uuid();
+        $es256Token = $this->makeEs256Jwt([
+            'sub' => $supabaseId,
+            'email' => 'jwks@example.com',
+            'email_confirmed_at' => '2026-12-15T10:00:00Z',
+            'user_metadata' => ['name' => 'JWKS Local User'],
+            'exp' => time() + 3600,
+        ], $privateKey, $kid);
+
+        Http::fake([
+            "{$this->supabaseUrl}/auth/v1/.well-known/jwks.json" => Http::response([
+                'keys' => [
+                    [
+                        'kid' => $kid,
+                        'kty' => 'EC',
+                        'crv' => 'P-256',
+                        'alg' => 'ES256',
+                        'use' => 'sig',
+                        'x' => 'Y_Qm5PQQxLKf5VuVVL0RKAIpbLw97VxJvEtE8r-ZnDk',
+                        'y' => '81TdtpZ8NU0-Aa056cFC5wplSw-upJMQkVCYLvW40aw',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$es256Token)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('JWKS Local User');
+
+        $this->withHeader('Authorization', 'Bearer '.$es256Token)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('JWKS Local User');
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (HttpClientRequest $request): bool {
+            return $request->url() === "{$this->supabaseUrl}/auth/v1/.well-known/jwks.json";
+        });
+        Http::assertNotSent(function (HttpClientRequest $request): bool {
+            return $request->url() === "{$this->supabaseUrl}/auth/v1/user";
+        });
+
+        $tamperedToken = substr($es256Token, 0, -4).'aaaa';
+        $this->withHeader('Authorization', 'Bearer '.$tamperedToken)
+            ->get('/dashboard')
+            ->assertRedirect(route('login'));
+
+        Http::assertSentCount(1);
     }
 
     public function test_logout_revokes_supabase_session_and_clears_local_session(): void
@@ -370,6 +436,43 @@ class SupabaseAuthTest extends TestCase
             : $this->base64UrlEncode('asymmetric-signature');
 
         return "{$header}.{$payload}.{$signature}";
+    }
+
+    /**
+     * @param  array<string, mixed>  $claims
+     */
+    private function makeEs256Jwt(array $claims, mixed $privateKey, string $kid): string
+    {
+        $header = $this->base64UrlEncode((string) json_encode(['typ' => 'JWT', 'alg' => 'ES256', 'kid' => $kid]));
+        $payload = $this->base64UrlEncode((string) json_encode($claims));
+        $derSignature = '';
+        $signed = openssl_sign("{$header}.{$payload}", $derSignature, $privateKey, OPENSSL_ALGO_SHA256);
+        $this->assertTrue($signed);
+
+        $rawSignature = $this->derToRawEs256Signature($derSignature);
+
+        return "{$header}.{$payload}.".$this->base64UrlEncode($rawSignature);
+    }
+
+    private function derToRawEs256Signature(string $der): string
+    {
+        $offset = 2;
+        $r = $this->readDerInteger($der, $offset);
+        $s = $this->readDerInteger($der, $offset);
+
+        return str_pad($r, 32, "\x00", STR_PAD_LEFT).str_pad($s, 32, "\x00", STR_PAD_LEFT);
+    }
+
+    private function readDerInteger(string $der, int &$offset): string
+    {
+        $this->assertSame(0x02, ord($der[$offset]));
+        $offset++;
+        $length = ord($der[$offset]);
+        $offset++;
+        $value = substr($der, $offset, $length);
+        $offset += $length;
+
+        return ltrim($value, "\x00");
     }
 
     private function base64UrlEncode(string $value): string

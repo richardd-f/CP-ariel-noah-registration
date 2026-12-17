@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -244,6 +245,25 @@ class SupabaseAuthService
             ];
         }
 
+        if ($algorithm === 'ES256' || $algorithm === 'RS256') {
+            $jwksResult = $this->verifyViaJwks(
+                encodedHeader: $encodedHeader,
+                encodedPayload: $encodedPayload,
+                encodedSignature: $encodedSignature,
+                header: $header,
+                payload: $payload,
+                exp: $exp,
+            );
+
+            if ($jwksResult === false) {
+                return null;
+            }
+
+            if (is_array($jwksResult)) {
+                return $jwksResult;
+            }
+        }
+
         return $this->verifyViaUserEndpoint($accessToken, $exp);
     }
 
@@ -299,6 +319,279 @@ class SupabaseAuthService
         }
 
         return $user;
+    }
+
+    /**
+     * Verify an asymmetric Supabase JWT locally using cached JWKS public keys.
+     *
+     * @param  array<string, mixed>  $header
+     * @param  array<string, mixed>  $payload
+     * @return array{
+     *     supabase_id: string,
+     *     email: string|null,
+     *     name: string|null,
+     *     email_confirmed_at: string|null,
+     *     exp: int
+     * }|false|null Returns normalized claims when valid, false when signature is invalid, or null if JWKS cannot verify.
+     */
+    protected function verifyViaJwks(
+        string $encodedHeader,
+        string $encodedPayload,
+        string $encodedSignature,
+        array $header,
+        array $payload,
+        int $exp,
+    ): array|false|null {
+        if (! $this->isConfigured() || ! function_exists('openssl_verify')) {
+            return null;
+        }
+
+        $algorithm = is_string($header['alg'] ?? null) ? $header['alg'] : '';
+        $kid = is_string($header['kid'] ?? null) ? $header['kid'] : null;
+
+        $jwk = $this->resolveJwk($algorithm, $kid);
+
+        if ($jwk === null) {
+            return null;
+        }
+
+        $rawSignature = $this->base64UrlDecode($encodedSignature);
+
+        if ($rawSignature === null) {
+            return false;
+        }
+
+        $pem = $this->jwkToPem($jwk, $algorithm);
+
+        if ($pem === null) {
+            return null;
+        }
+
+        $signatureToVerify = $algorithm === 'ES256'
+            ? $this->rawEs256SignatureToDer($rawSignature)
+            : $rawSignature;
+
+        if ($signatureToVerify === null) {
+            return false;
+        }
+
+        $verified = openssl_verify(
+            "{$encodedHeader}.{$encodedPayload}",
+            $signatureToVerify,
+            $pem,
+            OPENSSL_ALGO_SHA256,
+        );
+
+        if ($verified !== 1) {
+            return false;
+        }
+
+        if (empty($payload['sub']) || ! is_string($payload['sub'])) {
+            return false;
+        }
+
+        $userMetadata = is_array($payload['user_metadata'] ?? null) ? $payload['user_metadata'] : [];
+
+        return [
+            'supabase_id' => $payload['sub'],
+            'email' => is_string($payload['email'] ?? null) ? $payload['email'] : null,
+            'name' => is_string($userMetadata['name'] ?? null) ? $userMetadata['name'] : null,
+            'email_confirmed_at' => is_string($payload['email_confirmed_at'] ?? null)
+                ? $payload['email_confirmed_at']
+                : null,
+            'exp' => $exp,
+        ];
+    }
+
+    /**
+     * Find a matching JWK from cache, refreshing once if a key ID is not found.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function resolveJwk(string $algorithm, ?string $kid): ?array
+    {
+        $expectedKty = $algorithm === 'ES256' ? 'EC' : 'RSA';
+        $keys = $this->fetchJwks();
+        $match = $this->matchJwk($keys, $expectedKty, $kid);
+
+        if ($match === null && $kid !== null) {
+            $keys = $this->fetchJwks(forceRefresh: true);
+            $match = $this->matchJwk($keys, $expectedKty, $kid);
+        }
+
+        return $match;
+    }
+
+    /**
+     * Fetch and cache Supabase's public JWKS keys.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function fetchJwks(bool $forceRefresh = false): array
+    {
+        $url = rtrim((string) config('services.supabase.url', ''), '/');
+        $cacheKey = 'supabase.jwks.'.md5($url);
+
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        /** @var list<array<string, mixed>> $keys */
+        $keys = Cache::remember($cacheKey, now()->addHour(), function (): array {
+            try {
+                $response = Http::baseUrl(rtrim((string) config('services.supabase.url', ''), '/'))
+                    ->acceptJson()
+                    ->timeout(5)
+                    ->withHeaders([
+                        'apikey' => (string) config('services.supabase.anon_key', ''),
+                    ])
+                    ->get('/auth/v1/.well-known/jwks.json');
+            } catch (Throwable) {
+                return [];
+            }
+
+            if ($response->failed()) {
+                return [];
+            }
+
+            $keys = $response->json('keys');
+
+            if (! is_array($keys)) {
+                return [];
+            }
+
+            return array_values(array_filter($keys, 'is_array'));
+        });
+
+        return $keys;
+    }
+
+    /**
+     * Match a JWK entry by key type and optional key ID.
+     *
+     * @param  list<array<string, mixed>>  $keys
+     * @return array<string, mixed>|null
+     */
+    protected function matchJwk(array $keys, string $expectedKty, ?string $kid): ?array
+    {
+        $candidates = array_values(array_filter($keys, function (array $key) use ($expectedKty): bool {
+            return ($key['kty'] ?? null) === $expectedKty;
+        }));
+
+        if ($kid !== null) {
+            foreach ($candidates as $candidate) {
+                if (($candidate['kid'] ?? null) === $kid) {
+                    return $candidate;
+                }
+            }
+
+            return null;
+        }
+
+        return count($candidates) === 1 ? $candidates[0] : null;
+    }
+
+    /**
+     * Convert an EC P-256 or RSA JWK into a PEM public key string.
+     *
+     * @param  array<string, mixed>  $jwk
+     */
+    protected function jwkToPem(array $jwk, string $algorithm): ?string
+    {
+        if ($algorithm === 'ES256') {
+            if (($jwk['crv'] ?? null) !== 'P-256' || ! is_string($jwk['x'] ?? null) || ! is_string($jwk['y'] ?? null)) {
+                return null;
+            }
+
+            $x = $this->base64UrlDecode($jwk['x']);
+            $y = $this->base64UrlDecode($jwk['y']);
+
+            if ($x === null || $y === null || strlen($x) > 32 || strlen($y) > 32) {
+                return null;
+            }
+
+            $x = str_pad($x, 32, "\x00", STR_PAD_LEFT);
+            $y = str_pad($y, 32, "\x00", STR_PAD_LEFT);
+            $spkiHeader = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200');
+
+            if ($spkiHeader === false) {
+                return null;
+            }
+
+            $spki = $spkiHeader."\x04".$x.$y;
+
+            return "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($spki), 64, "\n")."-----END PUBLIC KEY-----\n";
+        }
+
+        if ($algorithm === 'RS256') {
+            if (! is_string($jwk['n'] ?? null) || ! is_string($jwk['e'] ?? null)) {
+                return null;
+            }
+
+            $modulus = $this->base64UrlDecode($jwk['n']);
+            $exponent = $this->base64UrlDecode($jwk['e']);
+
+            if ($modulus === null || $exponent === null || $modulus === '' || $exponent === '') {
+                return null;
+            }
+
+            $nDer = $this->encodeAsn1Integer($modulus);
+            $eDer = $this->encodeAsn1Integer($exponent);
+            $rsaPublicKey = "\x30".$this->encodeAsn1Length(strlen($nDer.$eDer)).$nDer.$eDer;
+            $bitString = "\x03".$this->encodeAsn1Length(1 + strlen($rsaPublicKey))."\x00".$rsaPublicKey;
+            $algId = hex2bin('300d06092a864886f70d0101010500');
+
+            if ($algId === false) {
+                return null;
+            }
+
+            $spki = "\x30".$this->encodeAsn1Length(strlen($algId.$bitString)).$algId.$bitString;
+
+            return "-----BEGIN PUBLIC KEY-----\n".chunk_split(base64_encode($spki), 64, "\n")."-----END PUBLIC KEY-----\n";
+        }
+
+        return null;
+    }
+
+    protected function rawEs256SignatureToDer(string $rawSignature): ?string
+    {
+        if (strlen($rawSignature) !== 64) {
+            return null;
+        }
+
+        $rDer = $this->encodeAsn1Integer(substr($rawSignature, 0, 32));
+        $sDer = $this->encodeAsn1Integer(substr($rawSignature, 32, 32));
+
+        return "\x30".$this->encodeAsn1Length(strlen($rDer.$sDer)).$rDer.$sDer;
+    }
+
+    protected function encodeAsn1Integer(string $rawBytes): string
+    {
+        $trimmed = ltrim($rawBytes, "\x00");
+
+        if ($trimmed === '') {
+            $trimmed = "\x00";
+        } elseif (ord($trimmed[0]) >= 0x80) {
+            $trimmed = "\x00".$trimmed;
+        }
+
+        return "\x02".$this->encodeAsn1Length(strlen($trimmed)).$trimmed;
+    }
+
+    protected function encodeAsn1Length(int $length): string
+    {
+        if ($length < 0x80) {
+            return chr($length);
+        }
+
+        $encoded = '';
+
+        while ($length > 0) {
+            $encoded = chr($length & 0xFF).$encoded;
+            $length >>= 8;
+        }
+
+        return chr(0x80 | strlen($encoded)).$encoded;
     }
 
     /**
