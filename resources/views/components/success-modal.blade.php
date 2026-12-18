@@ -121,13 +121,21 @@
                 </span>
             </button>
 
-            <!-- Register Another -->
-            <button type="button" 
-                    @click="resetRegistration"
-                    class="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-gray-300 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors">
-                <i data-lucide="user-plus" class="w-4 h-4 mr-2 text-pink-400"></i>
-                <span>Register Another</span>
-            </button>
+            @auth
+                <a href="{{ route('dashboard') }}"
+                   class="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-gray-300 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors">
+                    <i data-lucide="external-link" class="w-4 h-4 mr-2 text-cyan-400"></i>
+                    <span>Go to Dashboard</span>
+                </a>
+            @else
+                <!-- Register Another -->
+                <button type="button" 
+                        @click="resetRegistration"
+                        class="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-gray-300 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors">
+                    <i data-lucide="user-plus" class="w-4 h-4 mr-2 text-pink-400"></i>
+                    <span>Register Another</span>
+                </button>
+            @endauth
 
         </div>
 

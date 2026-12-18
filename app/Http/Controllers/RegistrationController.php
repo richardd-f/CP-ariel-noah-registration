@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAnonymousRegistrationRequest;
 use App\Mail\RegistrationConfirmation;
 use App\Models\AnonymousRegistration;
 use App\Services\TicketService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class RegistrationController extends Controller
     /**
      * Display the concert landing page with the registration form.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $concert = $this->ticketService->getConcertDetails();
         $genres = $this->ticketService->getAvailableGenres();
@@ -36,6 +37,7 @@ class RegistrationController extends Controller
 
         $totalRegistrations = (int) ($stats->total_count ?? 0);
         $confirmedRegistrations = (int) ($stats->confirmed_count ?? 0);
+        $existingRegistration = $request->user()?->registrations()->latest()->first();
 
         return view('concert.index', compact(
             'concert',
@@ -44,7 +46,8 @@ class RegistrationController extends Controller
             'ageRanges',
             'countries',
             'totalRegistrations',
-            'confirmedRegistrations'
+            'confirmedRegistrations',
+            'existingRegistration'
         ));
     }
 
@@ -53,20 +56,42 @@ class RegistrationController extends Controller
      */
     public function store(StoreAnonymousRegistrationRequest $request): JsonResponse|RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user !== null) {
+            $existingRegistration = $user->registrations()->first();
+
+            if ($existingRegistration !== null) {
+                return $this->duplicateRegistrationResponse($request, $existingRegistration);
+            }
+        }
+
         $validated = $request->validated();
         $ticketId = $this->ticketService->generateUniqueTicketId();
 
-        $registration = AnonymousRegistration::create([
-            'user_id' => $request->user()?->id,
-            'anonymous_ticket_id' => $ticketId,
-            'nickname' => $validated['nickname'] ?? null,
-            'age_range' => $validated['age_range'],
-            'country' => $validated['country'],
-            'favorite_genres' => $validated['favorite_genres'],
-            'referral_source' => $validated['referral_source'] ?? null,
-            'message' => $validated['message'] ?? null,
-            'agreed_anonymous' => true,
-        ]);
+        try {
+            $registration = AnonymousRegistration::create([
+                'user_id' => $user?->id,
+                'anonymous_ticket_id' => $ticketId,
+                'nickname' => $validated['nickname'] ?? null,
+                'age_range' => $validated['age_range'],
+                'country' => $validated['country'],
+                'favorite_genres' => $validated['favorite_genres'],
+                'referral_source' => $validated['referral_source'] ?? null,
+                'message' => $validated['message'] ?? null,
+                'agreed_anonymous' => true,
+            ]);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($user !== null) {
+                $existingRegistration = $user->registrations()->first();
+
+                if ($existingRegistration !== null) {
+                    return $this->duplicateRegistrationResponse($request, $existingRegistration);
+                }
+            }
+
+            throw $exception;
+        }
 
         $concert = $this->ticketService->getConcertDetails();
 
@@ -151,5 +176,27 @@ class RegistrationController extends Controller
             'registration' => $registration,
             'concert' => $concert,
         ]);
+    }
+
+    protected function duplicateRegistrationResponse(Request $request, AnonymousRegistration $existing): JsonResponse|RedirectResponse
+    {
+        $message = 'You have already registered for this event with your account. Each account is limited to one ticket pass.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => false,
+                'message' => $message,
+                'existing_ticket' => [
+                    'ticket_id' => $existing->anonymous_ticket_id,
+                    'view_url' => route('ticket.show', $existing->anonymous_ticket_id),
+                    'download_url' => route('ticket.download', $existing->anonymous_ticket_id),
+                    'confirmed' => $existing->confirmed_at !== null,
+                ],
+            ], 409);
+        }
+
+        return redirect()->route('home', ['#registration-section'])
+            ->withErrors(['registration' => $message])
+            ->with('existing_ticket_url', route('ticket.show', $existing->anonymous_ticket_id));
     }
 }

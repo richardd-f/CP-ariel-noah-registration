@@ -3,6 +3,7 @@
     'countries' => [],
     'genres' => [],
     'referralSources' => [],
+    'existingRegistration' => null,
 ])
 
 <section id="registration-section" class="py-24 px-4 sm:px-6 lg:px-8 relative">
@@ -41,11 +42,68 @@
 
             </div>
 
-            <!-- Alpine.js / Classic SSR Form hybrid -->
-            <form @submit.prevent="submitForm" 
-                  action="{{ route('register.store') }}" 
-                  method="POST" 
-                  class="space-y-8 relative z-10">
+            <!-- Already Registered Notice (Signed-in Users with Existing Pass) -->
+            <div x-show="existingTicket"
+                 @unless ($existingRegistration) x-cloak @endunless
+                 class="relative z-10 rounded-2xl p-6 sm:p-8 bg-black/50 border border-cyan-500/30 text-center space-y-5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>ONE PASS PER ACCOUNT</span>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="font-display text-2xl font-bold text-white">
+                        You are already registered
+                    </h3>
+                    <p class="text-sm text-gray-300 max-w-lg mx-auto">
+                        Each account can hold one ticket pass for this event. View or download your existing pass below.
+                    </p>
+                </div>
+
+                <div class="max-w-sm mx-auto p-4 rounded-2xl bg-[#090912] border border-white/10 space-y-2">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400">Your Ticket ID</div>
+                    <div class="font-mono text-xl font-bold tracking-widest text-cyan-300"
+                         x-text="existingTicket ? existingTicket.ticket_id : '{{ $existingRegistration?->anonymous_ticket_id }}'">
+                        {{ $existingRegistration?->anonymous_ticket_id }}
+                    </div>
+                    <div class="text-xs font-mono"
+                         :class="existingTicket && existingTicket.confirmed ? 'text-emerald-400' : 'text-amber-300'"
+                         x-text="existingTicket && existingTicket.confirmed ? 'CONFIRMED' : 'PENDING CONFIRMATION'">
+                        {{ $existingRegistration?->confirmed_at ? 'CONFIRMED' : 'PENDING CONFIRMATION' }}
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                    <a :href="existingTicket ? existingTicket.view_url : '{{ $existingRegistration ? route('ticket.show', $existingRegistration->anonymous_ticket_id) : '#' }}'"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-90 transition-opacity">
+                        <i data-lucide="ticket" class="w-4 h-4"></i>
+                        <span>View My Pass</span>
+                    </a>
+                    <a href="{{ route('dashboard') }}"
+                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 transition-colors">
+                        <i data-lucide="external-link" class="w-4 h-4 text-cyan-400"></i>
+                        <span>Open Dashboard</span>
+                    </a>
+                </div>
+            </div>
+
+            @unless ($existingRegistration)
+                <template x-if="errors.registration">
+                    <div role="alert" class="relative z-10 mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs sm:text-sm text-red-300" x-text="errors.registration"></div>
+                </template>
+
+                @error('registration')
+                    <div role="alert" class="relative z-10 mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs sm:text-sm text-red-300">
+                        {{ $message }}
+                    </div>
+                @enderror
+
+                <!-- Alpine.js / Classic SSR Form hybrid -->
+                <form x-show="!existingTicket"
+                      @submit.prevent="submitForm" 
+                      action="{{ route('register.store') }}" 
+                      method="POST" 
+                      class="space-y-8 relative z-10">
                 @csrf
 
                 <div class="space-y-2">
@@ -293,6 +351,7 @@
                 </div>
 
             </form>
+            @endunless
 
         </div>
 

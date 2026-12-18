@@ -136,6 +136,8 @@ Alpine.data('registrationApp', (initialData = {}) => ({
     successMessage: initialData.successMessage || '',
     ticket: initialData.successTicket || null,
     qrDataUrl: '',
+    isAuthenticated: Boolean(initialData.isAuthenticated),
+    existingTicket: initialData.existingTicket || null,
 
     init() {
         this.$nextTick(() => {
@@ -224,6 +226,13 @@ Alpine.data('registrationApp', (initialData = {}) => ({
                         acc[key] = data.errors[key][0];
                         return acc;
                     }, {});
+                } else if (response.status === 409) {
+                    this.errors = {
+                        registration: data.message || 'You have already registered for this event with your account.',
+                    };
+                    if (data.existing_ticket) {
+                        this.existingTicket = data.existing_ticket;
+                    }
                 } else {
                     alert('An error occurred during submission. Please try again.');
                 }
@@ -235,6 +244,14 @@ Alpine.data('registrationApp', (initialData = {}) => ({
             this.successMessage = data.message;
             this.isSubmitting = false;
             this.showSuccessModal = true;
+            if (this.isAuthenticated && data.ticket) {
+                this.existingTicket = {
+                    ticket_id: data.ticket.ticket_id,
+                    view_url: data.ticket.view_url,
+                    download_url: data.ticket.download_url,
+                    confirmed: false,
+                };
+            }
             await this.generateTicketQR(this.ticket.ticket_id);
             this.fireConfetti();
             this.$nextTick(() => renderIcons());

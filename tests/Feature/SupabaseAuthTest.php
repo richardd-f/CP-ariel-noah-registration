@@ -529,6 +529,54 @@ PEM;
         $this->assertGuest();
     }
 
+    public function test_authenticated_user_cannot_register_twice_via_json_or_classic_form(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(['name' => 'Single Pass Owner']);
+
+        $payload = [
+            'email' => 'owner@example.com',
+            'nickname' => 'FirstPass',
+            'age_range' => '25-34',
+            'country' => 'Indonesia',
+            'favorite_genres' => ['Rock', 'EDM'],
+            'agree_anonymous' => true,
+        ];
+
+        $first = $this->actingAs($user)
+            ->postJson('/register', $payload)
+            ->assertCreated();
+
+        $firstTicketId = $first->json('ticket.ticket_id');
+        $this->assertDatabaseCount('anonymous_registrations', 1);
+        Mail::assertSentCount(1);
+
+        $this->actingAs($user)
+            ->postJson('/register', array_replace($payload, ['nickname' => 'SecondPass']))
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('existing_ticket.ticket_id', $firstTicketId);
+
+        $this->actingAs($user)
+            ->post('/register', array_replace($payload, ['nickname' => 'ThirdPass']))
+            ->assertRedirect(route('home', ['#registration-section']))
+            ->assertSessionHasErrors('registration');
+
+        $this->assertDatabaseCount('anonymous_registrations', 1);
+        Mail::assertSentCount(1);
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('You are already registered')
+            ->assertSee($firstTicketId);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Register New Pass');
+    }
+
     /**
      * @param  array<string, mixed>  $claims
      */

@@ -11,6 +11,13 @@
             'errors' => $errors->toArray(),
             'successTicket' => session('success_ticket', null),
             'successMessage' => session('success_message', ''),
+            'isAuthenticated' => auth()->check(),
+            'existingTicket' => $existingRegistration ? [
+                'ticket_id' => $existingRegistration->anonymous_ticket_id,
+                'view_url' => route('ticket.show', $existingRegistration->anonymous_ticket_id),
+                'download_url' => route('ticket.download', $existingRegistration->anonymous_ticket_id),
+                'confirmed' => $existingRegistration->confirmed_at !== null,
+            ] : null,
         ];
     @endphp
 
@@ -54,6 +61,7 @@
             :countries="$countries"
             :genres="$genres"
             :referralSources="$referralSources"
+            :existingRegistration="$existingRegistration"
         />
 
         <!-- Success Modal (shown after registration) -->

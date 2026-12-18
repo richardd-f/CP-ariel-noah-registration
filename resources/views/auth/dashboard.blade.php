@@ -29,11 +29,13 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <a href="{{ route('home') }}#registration-section"
-                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-90 transition-opacity">
-                        <i data-lucide="ticket" class="w-4 h-4"></i>
-                        <span>Register New Pass</span>
-                    </a>
+                    @if ($registrations->isEmpty())
+                        <a href="{{ route('home') }}#registration-section"
+                           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-purple-600/30 hover:opacity-90 transition-opacity">
+                            <i data-lucide="ticket" class="w-4 h-4"></i>
+                            <span>Register New Pass</span>
+                        </a>
+                    @endif
 
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
