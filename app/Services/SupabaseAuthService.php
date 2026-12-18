@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\SupabaseAuthException;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -26,7 +27,7 @@ class SupabaseAuthService
      */
     public function signUp(string $email, string $password, string $name): array
     {
-        $response = $this->client()->post('/auth/v1/signup', [
+        $response = $this->postAuth('/auth/v1/signup', [
             'email' => $email,
             'password' => $password,
             'data' => [
@@ -73,7 +74,7 @@ class SupabaseAuthService
      */
     public function signInWithPassword(string $email, string $password): array
     {
-        $response = $this->client()->post('/auth/v1/token?grant_type=password', [
+        $response = $this->postAuth('/auth/v1/token?grant_type=password', [
             'email' => $email,
             'password' => $password,
         ]);
@@ -314,7 +315,7 @@ class SupabaseAuthService
      */
     public function exchangeCodeForSession(string $authCode, string $codeVerifier): array
     {
-        $response = $this->client()->post('/auth/v1/token?grant_type=pkce', [
+        $response = $this->postAuth('/auth/v1/token?grant_type=pkce', [
             'auth_code' => $authCode,
             'code_verifier' => $codeVerifier,
         ]);
@@ -524,12 +525,8 @@ class SupabaseAuthService
         /** @var list<array<string, mixed>> $keys */
         $keys = Cache::remember($cacheKey, now()->addHour(), function (): array {
             try {
-                $response = Http::baseUrl(rtrim((string) config('services.supabase.url', ''), '/'))
-                    ->acceptJson()
+                $response = $this->client()
                     ->timeout(5)
-                    ->withHeaders([
-                        'apikey' => (string) config('services.supabase.anon_key', ''),
-                    ])
                     ->get('/auth/v1/.well-known/jwks.json');
             } catch (Throwable) {
                 return [];
@@ -728,6 +725,22 @@ class SupabaseAuthService
         ];
     }
 
+    /**
+     * Send a POST request to Supabase Auth and translate transport errors cleanly.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function postAuth(string $uri, array $payload): Response
+    {
+        try {
+            return $this->client()->post($uri, $payload);
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            throw new SupabaseAuthException('Unable to connect to the authentication service. Please try again.', 0, $exception);
+        }
+    }
+
     protected function client(): PendingRequest
     {
         $url = rtrim((string) config('services.supabase.url', ''), '/');
@@ -737,13 +750,48 @@ class SupabaseAuthService
             throw new SupabaseAuthException('Supabase Auth is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY.');
         }
 
-        return Http::baseUrl($url)
+        $request = Http::baseUrl($url)
             ->acceptJson()
             ->asJson()
             ->timeout(10)
             ->withHeaders([
                 'apikey' => $anonKey,
             ]);
+
+        $caBundle = $this->resolveCaBundle();
+
+        if ($caBundle !== null) {
+            $request = $request->withOptions(['verify' => $caBundle]);
+        }
+
+        return $request;
+    }
+
+    protected function resolveCaBundle(): ?string
+    {
+        $configured = config('services.supabase.ca_bundle');
+
+        if (is_string($configured) && $configured !== '' && is_file($configured)) {
+            return $configured;
+        }
+
+        if (
+            PHP_OS_FAMILY === 'Windows'
+            && trim((string) ini_get('curl.cainfo')) === ''
+            && trim((string) ini_get('openssl.cafile')) === ''
+        ) {
+            foreach ([
+                'C:\\php\\extras\\ssl\\cacert.pem',
+                'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+                'C:\\Program Files\\Git\\usr\\ssl\\certs\\ca-bundle.crt',
+            ] as $candidate) {
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return null;
     }
 
     protected function isConfigured(): bool

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AnonymousRegistration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -506,6 +507,25 @@ PEM;
         $this->get(route('auth.callback', ['code' => 'orphan-code']))
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_oauth_and_login_handle_connection_exceptions_gracefully(): void
+    {
+        Http::fake([
+            "{$this->supabaseUrl}/auth/v1/token?grant_type=password" => function (): void {
+                throw new ConnectionException('cURL error 60: SSL certificate problem');
+            },
+        ]);
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => 'user@example.com',
+                'password' => 'Password123!',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'Unable to connect to the authentication service. Please try again.']);
+
         $this->assertGuest();
     }
 
