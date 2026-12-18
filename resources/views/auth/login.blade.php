@@ -7,10 +7,6 @@
 
                 <div class="relative z-10 space-y-6">
                     <div class="text-center space-y-2">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                            <span>SUPABASE AUTH</span>
-                        </div>
                         <h1 class="font-display text-3xl font-extrabold text-white tracking-tight">
                             Welcome Back
                         </h1>
