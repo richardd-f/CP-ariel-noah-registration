@@ -18,7 +18,10 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [SupabaseAuthController::class, 'login'])->name('login.store');
     Route::get('/signup', [SupabaseAuthController::class, 'showRegister'])->name('signup');
     Route::post('/signup', [SupabaseAuthController::class, 'register'])->name('signup.store');
+    Route::get('/auth/google', [SupabaseAuthController::class, 'redirectToGoogle'])->name('auth.google');
 });
+
+Route::get('/auth/callback', [SupabaseAuthController::class, 'handleOAuthCallback'])->name('auth.callback');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [SupabaseAuthController::class, 'logout'])->name('logout');

@@ -424,6 +424,91 @@ PEM;
         $this->assertNull($registration->user_id);
     }
 
+    public function test_google_oauth_redirect_stores_pkce_verifier_and_redirects_to_supabase_authorize(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('Continue with Google');
+        $this->get('/signup')->assertOk()->assertSee('Continue with Google');
+
+        $response = $this->get(route('auth.google'));
+        $response->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith("{$this->supabaseUrl}/auth/v1/authorize?", $location);
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame('google', $query['provider'] ?? null);
+        $this->assertSame('s256', $query['code_challenge_method'] ?? null);
+        $this->assertSame(route('auth.callback'), $query['redirect_to'] ?? null);
+
+        $verifier = session('supabase_pkce_verifier');
+        $this->assertIsString($verifier);
+        $this->assertNotSame('', $verifier);
+        $this->assertSame($this->base64UrlEncode(hash('sha256', $verifier, true)), $query['code_challenge'] ?? null);
+    }
+
+    public function test_google_oauth_callback_exchanges_pkce_code_syncs_user_and_authenticates(): void
+    {
+        $supabaseId = (string) Str::uuid();
+        $accessToken = $this->makeJwt([
+            'sub' => $supabaseId,
+            'email' => 'googleuser@example.com',
+            'email_confirmed_at' => '2026-12-18T01:00:00Z',
+            'user_metadata' => ['full_name' => 'Google Concert Fan'],
+            'exp' => time() + 3600,
+        ]);
+
+        Http::fake([
+            "{$this->supabaseUrl}/auth/v1/token?grant_type=pkce" => Http::response([
+                'access_token' => $accessToken,
+                'refresh_token' => 'google-refresh-123',
+                'expires_at' => time() + 3600,
+                'user' => [
+                    'id' => $supabaseId,
+                    'email' => 'googleuser@example.com',
+                    'email_confirmed_at' => '2026-12-18T01:00:00Z',
+                    'user_metadata' => ['full_name' => 'Google Concert Fan'],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->withSession([
+            'supabase_pkce_verifier' => 'test-pkce-verifier-secret',
+        ])->get(route('auth.callback', ['code' => 'google-auth-code-123']));
+
+        $response->assertRedirect(route('dashboard'));
+        $response->assertSessionMissing('supabase_pkce_verifier');
+        $this->assertAuthenticated();
+
+        Http::assertSent(function (HttpClientRequest $request): bool {
+            return $request->url() === "{$this->supabaseUrl}/auth/v1/token?grant_type=pkce"
+                && $request['auth_code'] === 'google-auth-code-123'
+                && $request['code_verifier'] === 'test-pkce-verifier-secret';
+        });
+
+        $this->assertDatabaseHas('users', [
+            'supabase_id' => $supabaseId,
+            'email' => 'googleuser@example.com',
+            'name' => 'Google Concert Fan',
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Google Concert Fan');
+    }
+
+    public function test_google_oauth_callback_rejects_missing_verifier_and_handles_provider_errors(): void
+    {
+        $this->get(route('auth.callback', ['error_description' => 'Access denied']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'Access denied']);
+        $this->assertGuest();
+
+        $this->get(route('auth.callback', ['code' => 'orphan-code']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     /**
      * @param  array<string, mixed>  $claims
      */

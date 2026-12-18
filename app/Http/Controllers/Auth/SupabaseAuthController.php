@@ -102,6 +102,70 @@ class SupabaseAuthController extends Controller
     }
 
     /**
+     * Redirect the user to Supabase Google OAuth with PKCE challenge.
+     */
+    public function redirectToGoogle(Request $request): RedirectResponse
+    {
+        $pkce = $this->supabaseAuth->generatePkcePair();
+
+        try {
+            $authorizeUrl = $this->supabaseAuth->buildOAuthUrl(
+                provider: 'google',
+                redirectTo: route('auth.callback'),
+                codeChallenge: $pkce['challenge'],
+            );
+        } catch (SupabaseAuthException $exception) {
+            return redirect()->route('login')
+                ->withErrors(['email' => $exception->getMessage()]);
+        }
+
+        $request->session()->put('supabase_pkce_verifier', $pkce['verifier']);
+
+        return redirect()->away($authorizeUrl);
+    }
+
+    /**
+     * Handle the OAuth callback from Supabase and exchange the PKCE code for a session.
+     */
+    public function handleOAuthCallback(Request $request): RedirectResponse
+    {
+        $error = $request->query('error_description') ?? $request->query('error');
+
+        if (is_string($error) && $error !== '') {
+            $request->session()->forget('supabase_pkce_verifier');
+
+            return redirect()->route('login')
+                ->withErrors(['email' => $error]);
+        }
+
+        $code = $request->query('code');
+        $verifier = $request->session()->pull('supabase_pkce_verifier');
+
+        if (! is_string($code) || $code === '' || ! is_string($verifier) || $verifier === '') {
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Google sign-in session expired or was invalid. Please try again.']);
+        }
+
+        try {
+            $session = $this->supabaseAuth->exchangeCodeForSession($code, $verifier);
+        } catch (SupabaseAuthException $exception) {
+            return redirect()->route('login')
+                ->withErrors(['email' => $exception->getMessage()]);
+        }
+
+        $this->supabaseAuth->syncLocalUser($session['user']);
+
+        $request->session()->put('supabase', [
+            'access_token' => $session['access_token'],
+            'refresh_token' => $session['refresh_token'],
+            'expires_at' => $session['expires_at'],
+        ]);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    /**
      * Sign the user out of Supabase Auth and invalidate the Laravel session.
      */
     public function logout(Request $request): RedirectResponse

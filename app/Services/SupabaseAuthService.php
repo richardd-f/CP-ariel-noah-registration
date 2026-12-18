@@ -268,6 +268,84 @@ class SupabaseAuthService
     }
 
     /**
+     * Generate a cryptographically random PKCE verifier and SHA-256 challenge.
+     *
+     * @return array{verifier: string, challenge: string}
+     */
+    public function generatePkcePair(): array
+    {
+        $verifier = $this->base64UrlEncode(random_bytes(48));
+        $challenge = $this->base64UrlEncode(hash('sha256', $verifier, true));
+
+        return [
+            'verifier' => $verifier,
+            'challenge' => $challenge,
+        ];
+    }
+
+    /**
+     * Build the Supabase OAuth authorization URL for a social provider.
+     */
+    public function buildOAuthUrl(string $provider, string $redirectTo, string $codeChallenge): string
+    {
+        $url = rtrim((string) config('services.supabase.url', ''), '/');
+
+        if ($url === '') {
+            throw new SupabaseAuthException('Supabase Auth is not configured. Set SUPABASE_URL.');
+        }
+
+        return $url.'/auth/v1/authorize?'.http_build_query([
+            'provider' => $provider,
+            'redirect_to' => $redirectTo,
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 's256',
+        ]);
+    }
+
+    /**
+     * Exchange an OAuth PKCE authorization code for a Supabase session.
+     *
+     * @return array{
+     *     user: array<string, mixed>,
+     *     access_token: string,
+     *     refresh_token: string|null,
+     *     expires_at: int|null
+     * }
+     */
+    public function exchangeCodeForSession(string $authCode, string $codeVerifier): array
+    {
+        $response = $this->client()->post('/auth/v1/token?grant_type=pkce', [
+            'auth_code' => $authCode,
+            'code_verifier' => $codeVerifier,
+        ]);
+
+        if ($response->failed()) {
+            throw new SupabaseAuthException($this->extractErrorMessage($response, 'Google authentication failed. Please try again.'));
+        }
+
+        /** @var array<string, mixed> $payload */
+        $payload = $response->json() ?? [];
+
+        if (
+            empty($payload['access_token'])
+            || ! is_string($payload['access_token'])
+            || empty($payload['user'])
+            || ! is_array($payload['user'])
+        ) {
+            throw new SupabaseAuthException('Supabase Auth returned an incomplete OAuth session.');
+        }
+
+        return [
+            'user' => $payload['user'],
+            'access_token' => $payload['access_token'],
+            'refresh_token' => isset($payload['refresh_token']) && is_string($payload['refresh_token'])
+                ? $payload['refresh_token']
+                : null,
+            'expires_at' => isset($payload['expires_at']) ? (int) $payload['expires_at'] : null,
+        ];
+    }
+
+    /**
      * Synchronize or create a Laravel User linked to the Supabase Auth UUID.
      *
      * @param  array<string, mixed>  $supabaseUser
@@ -294,6 +372,7 @@ class SupabaseAuthService
 
         $metadata = is_array($supabaseUser['user_metadata'] ?? null) ? $supabaseUser['user_metadata'] : [];
         $resolvedName = $supabaseUser['name']
+            ?? $metadata['full_name']
             ?? $metadata['name']
             ?? ($email !== null ? strstr($email, '@', true) : null)
             ?? 'Supabase User';
@@ -304,7 +383,13 @@ class SupabaseAuthService
             $user->email = $email;
         }
 
-        if ($user->name === null || $user->name === '' || is_string($supabaseUser['name'] ?? null) || is_string($metadata['name'] ?? null)) {
+        if (
+            $user->name === null
+            || $user->name === ''
+            || is_string($supabaseUser['name'] ?? null)
+            || is_string($metadata['full_name'] ?? null)
+            || is_string($metadata['name'] ?? null)
+        ) {
             $user->name = (string) $resolvedName;
         }
 
@@ -693,5 +778,10 @@ class SupabaseAuthService
         $decoded = base64_decode(strtr($segment, '-_', '+/'), true);
 
         return $decoded === false ? null : $decoded;
+    }
+
+    protected function base64UrlEncode(string $value): string
+    {
+        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
     }
 }
