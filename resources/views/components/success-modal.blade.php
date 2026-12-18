@@ -91,7 +91,7 @@
                     </div>
                     <div>
                         <span class="text-gray-500">DATE:</span>
-                        <div class="text-gray-200">Nov 14, 2026 · 20:00 WIB</div>
+                        <div class="text-gray-200">Jan 1, 2027 · 00:00 WIB</div>
                     </div>
                     <div>
                         <span class="text-gray-500">VENUE:</span>

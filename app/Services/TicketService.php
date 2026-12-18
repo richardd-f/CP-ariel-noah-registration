@@ -16,7 +16,7 @@ class TicketService
         do {
             // 7 characters of high-entropy uppercase alphanumeric
             $randomCode = strtoupper(Str::random(7));
-            $ticketId = 'ANON-' . $randomCode;
+            $ticketId = 'ANON-'.$randomCode;
         } while (AnonymousRegistration::where('anonymous_ticket_id', $ticketId)->exists());
 
         return $ticketId;
@@ -32,8 +32,8 @@ class TicketService
             'subtitle' => 'The Night Beyond Music',
             'edition' => 'World Tour 2026',
             'headliner' => 'Ariel Noah x Horizon Audio-Visual Orchestra',
-            'date_formatted' => 'Saturday, November 14, 2026',
-            'date_iso' => '2026-11-14T20:00:00+07:00',
+            'date_formatted' => 'Friday, January 1, 2027',
+            'date_iso' => '2027-01-01T00:00:00+07:00',
             'doors_open' => '18:00 WIB',
             'show_time' => '20:00 — 02:00 WIB',
             'venue' => 'CyberDome Arena & Hologram Grounds',

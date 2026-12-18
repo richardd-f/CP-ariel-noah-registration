@@ -1,4 +1,4 @@
-@props(['targetIso' => '2026-11-14T20:00:00+07:00', 'dateFormatted' => 'Saturday, November 14, 2026'])
+@props(['targetIso' => '2027-01-01T00:00:00+07:00', 'dateFormatted' => 'Friday, January 1, 2027'])
 
 <section class="py-16 px-4 sm:px-6 lg:px-8 relative">
     <div class="max-w-5xl mx-auto">

@@ -169,7 +169,7 @@
 
                     <div class="flex items-center justify-between text-[11px] text-gray-400 pt-1">
                         <span>Venue: CyberDome Arena</span>
-                        <span class="text-pink-400 font-mono">Saturday, Nov 14</span>
+                        <span class="text-pink-400 font-mono">Friday, Jan 1</span>
                     </div>
                 </div>
 

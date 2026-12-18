@@ -123,7 +123,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs font-mono">
                 <div>
                     <span class="text-gray-500 block uppercase">DATE</span>
-                    <span class="font-bold text-white text-sm">Nov 14, 2026</span>
+                    <span class="font-bold text-white text-sm">Jan 1, 2027</span>
                 </div>
                 <div>
                     <span class="text-gray-500 block uppercase">TIME</span>
